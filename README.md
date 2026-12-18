@@ -1,7 +1,7 @@
 # KS Basketball 사이트
 
 전술판과 전술 노트는 누구나, 경기 기록과 일정·공지는 등록된 팀원만 볼 수 있는 정적 사이트입니다.
-GitHub Pages(Actions 배포)로 올리며, 빌드 도구 없이 HTML·JS 만으로 동작합니다.
+GitHub Pages 로 올리며, 빌드 도구 없이 HTML·JS 만으로 동작합니다.
 구성과 배포 방식은 [bjpark-lab/basketball](https://github.com/bjpark-lab/basketball)을 참고했고, 코드는 새로 작성했습니다.
 
 ## 메뉴와 권한
@@ -36,10 +36,12 @@ GitHub Pages(Actions 배포)로 올리며, 빌드 도구 없이 HTML·JS 만으�
 
 `members.json` 의 `privateWords` 에 실명 등을 넣어 두면 공개 파일에 그 단어가 있을 때 check 가 막습니다.
 
-## 처음 올리기 (사용자)
-1. GitHub 에 공개 저장소를 만들고 연결: `gh repo create nnntop89-maker/basketball-site --public --source . --push` (주소는 원하는 이름으로)
-2. 저장소 Settings → Pages → Source: GitHub Actions
-3. 배포 주소: `https://nnntop89-maker.github.io/<저장소 이름>/`
+## 배포
+- 저장소: https://github.com/nnntop89-maker/basketball (공개)
+- 사이트: https://nnntop89-maker.github.io/basketball/
+- 방식: GitHub Pages 가 main 브랜치 루트를 그대로 배포합니다(푸시 후 1~2분). 검사는 `site.py publish` 가 커밋 전에 합니다.
+- GitHub Actions 검사·배포로 바꾸려면: `gh auth refresh -h github.com -s workflow` → `docs/github-actions-pages.yml` 을 `.github/workflows/pages.yml` 로 옮겨 푸시 → 저장소 Settings → Pages → Source 를 GitHub Actions 로.
+- 텔레그램 농구 봇의 `/팀원` 명령으로도 팀원을 관리할 수 있습니다(브리지가 이 도구를 실행하고, 메인 봇으로 푸시 승인 요청).
 
 ## 로컬 미리보기
 `python -m http.server 8000` 후 http://127.0.0.1:8000/ (팀원 전용 메뉴는 파일을 직접 열면 fetch 가 막히므로 서버로 여세요)
