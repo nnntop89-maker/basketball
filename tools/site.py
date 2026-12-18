@@ -45,7 +45,7 @@ ITER = 600_000
 NOTES_DIR = SITE / "content" / "notes"
 NOTES_JS = SITE / "data" / "notes.js"
 ENC_DIR = SITE / "data" / "private"
-PUBLIC_FILES = ["data/plays.js", "data/notes.js"]  # 내용이 바뀌는 공개 데이터(화면 코드는 제외)
+PUBLIC_FILES = ["data/plays.js", "data/notes.js", "data/recommend.js"]  # 내용이 바뀌는 공개 데이터(화면 코드는 제외)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PII = [(re.compile(r"01[016789][- .]?\d{3,4}[- .]?\d{4}"), "전화번호"), (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "이메일")]
 

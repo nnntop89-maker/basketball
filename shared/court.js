@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const PLAYS = window.PLAYS || {};
-  const keys = Object.keys(PLAYS);
+  let keys = Object.keys(PLAYS);  // 추천 전술을 추가하면 Board.refresh() 로 다시 센다
   const NS = 'http://www.w3.org/2000/svg';
   const S = 10, HOOP = [250, 52.5];
   const $ = (id) => document.getElementById(id);
@@ -110,7 +110,8 @@
   }
 
   function list() {
-    $('playlist').innerHTML = byType(tab).map((k) => `<li><button type="button" data-k="${esc(k)}" class="${k === key ? 'active' : ''}">${esc(PLAYS[k].name)}</button></li>`).join('');
+    const mark = (p) => p.picked ? '★ ' : p.preview ? '👁 ' : '';
+    $('playlist').innerHTML = byType(tab).map((k) => `<li><button type="button" data-k="${esc(k)}" class="${k === key ? 'active' : ''}">${mark(PLAYS[k])}${esc(PLAYS[k].name)}</button></li>`).join('');
     $('tabOff').classList.toggle('on', tab === 'offense');
     $('tabDef').classList.toggle('on', tab === 'defense');
   }
@@ -125,8 +126,11 @@
     render();
   }
 
-  $('tabOff').textContent = `공격 ${byType('offense').length}`;
-  $('tabDef').textContent = `수비 ${byType('defense').length}`;
+  function counts() {
+    $('tabOff').textContent = `공격 ${byType('offense').length}`;
+    $('tabDef').textContent = `수비 ${byType('defense').length}`;
+  }
+  counts();
   $('playlist').onclick = (e) => { const b = e.target.closest('button'); if (b) load(b.dataset.k); };
   $('steps').onclick = (e) => { const li = e.target.closest('li'); if (li) { stop(); go([...li.parentNode.children].indexOf(li)); } };
   $('tabOff').onclick = () => { tab = 'offense'; load(byType('offense')[0]); };
@@ -144,4 +148,11 @@
     if (e.key === ' ') { e.preventDefault(); auto(); }
   });
   if (keys.length) load(new URLSearchParams(location.search).get('play') || keys[0], false);
+
+  // 다른 스크립트(추천 전술)가 쓰는 창구
+  window.Board = {
+    refresh() { keys = Object.keys(PLAYS); counts(); if (!PLAYS[key]) load(keys[0]); else list(); },
+    load(k) { keys = Object.keys(PLAYS); counts(); load(k); document.getElementById('title').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+    current: () => key
+  };
 })();
