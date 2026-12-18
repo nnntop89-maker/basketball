@@ -20,6 +20,7 @@
   python tools/site.py build [--force]  # 노트 목록 생성 + 팀원 전용 메뉴 암호화
   python tools/site.py check [--ci]     # 형식·개인정보·평문 유출 검사 (--ci: 비밀값 없이 가능한 검사만)
   python tools/site.py publish [--note "한 줄"]  # check → build → check → data·content 만 커밋 → 푸시 승인 요청
+  python tools/site.py calendar [--publish]      # 캘린더 [농구] 일정을 일정·공지 메뉴에 맞춤 (calendar_sync.py 가 매일 아침 호출)
 """
 import argparse
 import base64
@@ -161,26 +162,39 @@ def triple(v, where):
          f"{where}: [성공, 시도] 형식이어야 합니다 (성공 ≤ 시도)")
 
 
+def check_line(me, w):
+    for k in ("min", "pts", "reb", "ast", "stl", "blk", "to", "oreb", "dreb", "pf", "eff"):
+        if k in me:
+            need(isinstance(me[k], (int, float)) and me[k] >= 0, f"{w}.{k}: 0 이상 숫자")
+    if "pm" in me:
+        need(isinstance(me["pm"], (int, float)), f"{w}.pm: 숫자")
+    for k in ("fg2", "fg3", "ft"):
+        if k in me:
+            triple(me[k], f"{w}.{k}")
+    if all(k in me for k in ("pts", "fg2", "fg3", "ft")):
+        calc = me["fg2"][0] * 2 + me["fg3"][0] * 3 + me["ft"][0]
+        need(calc == me["pts"], f"{w}: 득점 {me['pts']} ≠ 2점×2+3점×3+자유투 = {calc}. 기록표를 다시 확인하세요")
+    if all(k in me for k in ("oreb", "dreb", "reb")):
+        need(me["oreb"] + me["dreb"] == me["reb"], f"{w}: 리바운드 {me['reb']} ≠ 공격 {me['oreb']} + 수비 {me['dreb']}")
+
+
 def validate_games(d):
+    # 경기: date(YYYY-MM-DD) 또는 event(기록지의 경기 이름, 날짜를 모를 때) 중 하나는 있어야 한다. 날짜를 지어내지 않는다.
     need(isinstance(d.get("games"), list), "games.json: games 배열이 필요합니다")
     for i, g in enumerate(d["games"]):
         w = f"games[{i}]"
-        need(DATE.match(str(g.get("date", ""))), f"{w}.date: YYYY-MM-DD")
-        need(isinstance(g.get("opponent"), str) and g["opponent"].strip(), f"{w}.opponent 필요")
+        need(g.get("date") or g.get("event"), f"{w}: date 또는 event 가 필요합니다")
+        if g.get("date"):
+            need(DATE.match(str(g["date"])), f"{w}.date: YYYY-MM-DD")
         need(g.get("result") in (None, "W", "L", "D"), f"{w}.result: W, L, D 중 하나")
         if "score" in g:
             need(isinstance(g["score"], list) and len(g["score"]) == 2, f"{w}.score: [우리, 상대]")
-        me = g.get("me")
-        if me:
-            for k in ("min", "pts", "reb", "ast", "stl", "blk", "to"):
-                if k in me:
-                    need(isinstance(me[k], (int, float)) and me[k] >= 0, f"{w}.me.{k}: 0 이상 숫자")
-            for k in ("fg2", "fg3", "ft"):
-                if k in me:
-                    triple(me[k], f"{w}.me.{k}")
-            if all(k in me for k in ("pts", "fg2", "fg3", "ft")):
-                calc = me["fg2"][0] * 2 + me["fg3"][0] * 3 + me["ft"][0]
-                need(calc == me["pts"], f"{w}: 득점 {me['pts']} ≠ 2점×2+3점×3+자유투 = {calc}. 기록표를 다시 확인하세요")
+        if g.get("me"):
+            check_line(g["me"], f"{w}.me")
+    for i, s in enumerate(d.get("seasons", [])):
+        w = f"seasons[{i}]"
+        need(s.get("name") and isinstance(s.get("gp"), int) and s["gp"] > 0, f"{w}: name·gp 필요")
+        check_line(s.get("totals", {}), f"{w}.totals")
 
 
 def validate_schedule(d):
@@ -365,6 +379,48 @@ def cmd_check(a):
     print("검사 통과")
 
 
+# ---------------- 캘린더 ----------------
+CALENDAR = Path(os.environ.get("BB_CALENDAR", "C:/dev_env/calendar/basketball.json"))
+
+
+def event_kind(title):
+    if re.search(r"경기|대회|리그|플레이오프|시합|토너먼트", title):
+        return "경기"
+    if re.search(r"연습|훈련|레슨|픽업", title):
+        return "연습"
+    return "농구"
+
+
+def cmd_calendar(a):
+    """캘린더의 [농구] 일정(calendar_sync.py 가 만든 basketball.json)을 schedule.json 에 맞춘다.
+    가져온 기간(from~to) 안의 캘린더 일정은 캘린더 기준으로 바꾸고(지워진 일정은 빠짐), 기간 밖·직접 넣은 일정은 그대로 둔다.
+    장소는 넣지 않는다(공개 저장소에 암호문이 영구히 남으므로). 사용자가 직접 schedule.json 에 적은 것만 보인다."""
+    need(CALENDAR.exists(), f"캘린더 파일이 없습니다: {CALENDAR} (calendar_sync.py 를 먼저 실행)")
+    cal = json.loads(CALENDAR.read_text(encoding="utf-8"))
+    start, end = cal["from"], cal["to"]
+    path = PRIVATE_SRC / SECTIONS["schedule"]
+    d = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {"events": [], "notices": []}
+    keep = [e for e in d.get("events", []) if e.get("source") != "calendar" or not (start <= e["date"] < end)]
+    fresh = []
+    for e in cal.get("events", []):
+        ev = {"date": e["date"], "title": e["title"], "kind": event_kind(e["title"]), "source": "calendar"}
+        if e.get("start") and e["start"] != "종일":
+            ev["time"] = e["start"] + (f"~{e['end']}" if e.get("end") else "")
+        fresh.append(ev)
+    new_events = sorted(keep + fresh, key=lambda e: (e["date"], e.get("time", ""), e["title"]))
+    sig = lambda evs: json.dumps(evs, ensure_ascii=False, sort_keys=True)
+    if sig(new_events) == sig(d.get("events", [])):
+        print(f"캘린더 [농구] 일정 {len(fresh)}건: 바뀐 것 없음")
+        return
+    d["events"] = new_events
+    d["updated"] = dt.date.today().isoformat()
+    validate_schedule(d)
+    path.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"캘린더 [농구] 일정 {len(fresh)}건 반영 ({start}~{end})")
+    if a.publish:
+        cmd_publish(argparse.Namespace(note="캘린더 [농구] 일정 반영"))
+
+
 # ---------------- 반영 ----------------
 def git(*args):
     r = subprocess.run(["git", "-C", str(SITE), *args], capture_output=True, text=True, encoding="utf-8")
@@ -417,11 +473,13 @@ def main():
     pb.add_argument("--force", action="store_true")
     pc = sub.add_parser("check")
     pc.add_argument("--ci", action="store_true")
+    pcal = sub.add_parser("calendar")
+    pcal.add_argument("--publish", action="store_true", help="바뀌면 바로 publish")
     pp = sub.add_parser("publish")
     pp.add_argument("--note", default="")
     a = ap.parse_args()
     try:
-        {"member": cmd_member, "build": cmd_build, "check": cmd_check, "publish": cmd_publish}[a.cmd](a)
+        {"member": cmd_member, "build": cmd_build, "check": cmd_check, "publish": cmd_publish, "calendar": cmd_calendar}[a.cmd](a)
     except Fail as e:
         print(e, file=sys.stderr)
         sys.exit(1)
