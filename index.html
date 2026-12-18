@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1522">
+<title>OCEANS Basketball</title>
+<link rel="stylesheet" href="shared/site.css">
+</head>
+<body>
+<div class="site">
+  <header id="masthead" data-root="./" data-active=""></header>
+  <section class="intro"><p class="eyebrow">OUR PLAYS · OUR GAMES</p><h1>농구 노트</h1><p>전술판과 전술 노트는 누구나, 경기 기록과 일정은 등록된 팀원만 볼 수 있습니다.</p></section>
+  <section class="cards" id="cards"></section>
+  <footer id="footer"></footer>
+</div>
+<script src="shared/site.js"></script>
+<script>
+document.getElementById('cards').innerHTML = SITE.menus.map((m) =>
+  `<a class="card" href="${m.path}"><span class="badge ${m.access}">${m.access === 'public' ? '공개' : '🔒 팀원 전용'}</span><h2>${SiteUtil.esc(m.name)}</h2><p>${SiteUtil.esc(m.desc)}</p></a>`).join('');
+</script>
+</body>
+</html>

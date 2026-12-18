@@ -1,0 +1,102 @@
+/* 공통 화면 스타일. 메뉴(페이지)마다 같은 머리말·패널·버튼을 쓴다. */
+:root{
+  --bg:#0c1522;--panel:#131f30;--line:#24344c;--text:#e8eef7;--muted:#8a9bb5;
+  --accent:#ffb547;--blue:#2a6df4;--gray:#7b8494;--red:#ff5a5a;--green:#3ddc97;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+a{color:var(--accent)}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#1a2940;color:var(--text);border-radius:10px;padding:8px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#1b1206;border-color:var(--accent);font-weight:700}
+.site{max-width:1180px;margin:0 auto;padding:0 20px 40px}
+
+/* 머리말과 메뉴 */
+.masthead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none}
+.brand-mark{width:38px;height:38px;border-radius:50%;background:var(--accent);color:#1b1206;display:grid;place-items:center;font-weight:900}
+.brand strong{display:block;letter-spacing:.08em}
+.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.12em}
+.menu{display:flex;flex-wrap:wrap;gap:6px}
+.menu a{padding:7px 12px;border-radius:999px;color:var(--muted);text-decoration:none;border:1px solid transparent}
+.menu a:hover{color:var(--text);border-color:var(--line)}
+.menu a.active{color:#1b1206;background:var(--accent)}
+.lock-mark{font-size:12px;margin-left:3px}
+
+.intro{padding:28px 0 18px}
+.intro .eyebrow{color:var(--accent);font-size:12px;letter-spacing:.16em;margin:0}
+.intro h1{margin:4px 0 6px;font-size:30px}
+.intro p{margin:0;color:var(--muted)}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.panel h2{margin:0 0 10px;font-size:18px}
+.muted{color:var(--muted)}
+.empty{color:var(--muted);padding:18px 0}
+.footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+/* 첫 화면 카드 */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{display:block;text-decoration:none;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;transition:border-color .15s}
+.card:hover{border-color:var(--accent)}
+.card h2{margin:0 0 6px;font-size:18px}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;margin-bottom:8px;border:1px solid var(--line);color:var(--muted)}
+.badge.public{color:var(--green);border-color:#2b5f4a}
+.badge.members{color:var(--accent);border-color:#6b5226}
+
+/* 전술판 */
+.board-layout{display:grid;grid-template-columns:230px 1fr 280px;gap:16px;align-items:start}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.tabs button.on{background:var(--accent);color:#1b1206;border-color:var(--accent);font-weight:700}
+.playlist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.playlist button{width:100%;text-align:left;background:transparent;border-color:transparent}
+.playlist button.active{border-color:var(--accent);background:#1a2940}
+.court-wrap svg{width:100%;height:auto;display:block;border-radius:10px}
+.transport{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.transport .count{margin-left:auto;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend .b{color:#6ea0ff}.legend .g{color:#aab2c0}.legend .y{color:#ffd24a}.legend .r{color:var(--red)}
+.step-note{min-height:26px;margin:10px 0 0;font-weight:600}
+.steps{margin:0;padding-left:20px}
+.steps li{cursor:pointer;color:var(--muted);padding:2px 0}
+.steps li.cur{color:var(--text);font-weight:700}
+.focus{margin:0;padding-left:18px}
+
+/* 노트 */
+.notes-layout{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start}
+.note-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.note-list button{width:100%;text-align:left;background:transparent;border-color:transparent}
+.note-list button.active{border-color:var(--accent);background:#1a2940}
+.note-list small{display:block;color:var(--muted)}
+.note-body h1,.note-body h2,.note-body h3{margin:16px 0 6px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+.tags span{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+
+/* 팀원 전용 메뉴: 로그인 */
+.lockbox{max-width:380px;margin:30px auto}
+.lockbox label{display:block;margin:10px 0 4px;color:var(--muted);font-size:13px}
+.lockbox input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0c1522;color:var(--text);font:inherit}
+.lockbox .error{color:var(--red);min-height:22px;margin:8px 0 0;font-size:14px}
+.session{display:flex;justify-content:flex-end;gap:8px;align-items:center;color:var(--muted);font-size:13px;margin-bottom:10px}
+
+/* 표·통계 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:#0f1a2a;border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat strong{display:block;font-size:22px}
+.stat span{color:var(--muted);font-size:12px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:600}
+.W{color:var(--green)}.L{color:var(--red)}
+.event{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.event .when{color:var(--accent);font-weight:700}
+.kind{font-size:12px;color:var(--muted);margin-left:6px}
+
+@media (max-width:900px){
+  .board-layout,.notes-layout{grid-template-columns:minmax(0,1fr)}
+  .board-layout>aside:first-child{order:2}
+  .board-layout>aside:last-child{order:3}
+  .intro h1{font-size:24px}
+}

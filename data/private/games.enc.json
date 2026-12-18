@@ -1,0 +1,19 @@
+{
+ "v": 1,
+ "section": "games",
+ "kdf": {
+  "name": "PBKDF2",
+  "hash": "SHA-256",
+  "iter": 600000
+ },
+ "slots": {
+  "0788fb46932ad660": {
+   "salt": "y6Cvh17qKGiQ8HwQcuDpFA==",
+   "iv": "x9VRPqEuEi02J/5R",
+   "key": "bRbHMLT5aAebzN0L22RQfbqydlyXKvBVcJQq4NF85xbtNjkyo1rzbE7ujb0pz4hf"
+  }
+ },
+ "iv": "uAD1nu69JrLN1OrS",
+ "data": "tq5JGtdQlYhejsYSL12OQs8yg1jqy54Ufhfeb++dvI9vAjo2N6w+3BqjUsI6gsKmNySh9W2klEDPA7shWqPBhMwcipAvrVxgeEUC7VyDu7CjEKJFtg==",
+ "fp": "0ca18274e0e07e8cb04c2bcf632ea792"
+}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1522">
+<title>전술판 | OCEANS Basketball</title>
+<link rel="stylesheet" href="../shared/site.css">
+</head>
+<body>
+<div class="site">
+  <header id="masthead" data-root="../" data-active="plays"></header>
+  <section class="intro"><p class="eyebrow">TACTICS BOARD</p><h1>전술판</h1><p>단계별 이동·패스·스크린을 코트에서 확인하세요. ← → 키로 넘기고, 스페이스로 자동 재생합니다.</p></section>
+  <main class="board-layout">
+    <aside class="panel">
+      <div class="tabs"><button type="button" id="tabOff">공격</button><button type="button" id="tabDef">수비</button></div>
+      <ul class="playlist" id="playlist"></ul>
+    </aside>
+    <section class="panel">
+      <h2 id="title"></h2>
+      <div class="court-wrap">
+        <svg id="court" viewBox="0 0 500 470" role="img" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="mMove" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L11 6L1 11Z" fill="#2361b2"/></marker>
+            <marker id="mPass" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L11 6L1 11Z" fill="#d4554c"/></marker>
+            <marker id="mShot" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L11 6L1 11Z" fill="#c89429"/></marker>
+          </defs>
+          <g id="layer"></g>
+        </svg>
+      </div>
+      <p class="step-note" id="note"></p>
+      <div class="transport">
+        <button type="button" id="first" title="처음으로">↺</button>
+        <button type="button" id="prev">← 이전</button>
+        <button type="button" class="primary" id="auto">▶ 자동 재생</button>
+        <button type="button" id="next">다음 →</button>
+        <button type="button" id="mirror">⇄ 좌우 반전</button>
+        <button type="button" id="copy">링크 복사</button>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="legend"><span class="b">● 우리 팀 / → 이동</span><span class="g">● 상대</span><span class="r">┄▶ 패스</span><span style="color:#a88bff">┤ 스크린</span><span class="y">┄▶ 슛</span></div>
+    </section>
+    <aside class="panel">
+      <h2>단계별 보기</h2><ol class="steps" id="steps"></ol>
+      <h2 style="margin-top:16px">팀에서 맞출 포인트</h2><ul class="focus" id="focus"></ul>
+    </aside>
+  </main>
+  <footer id="footer"></footer>
+</div>
+<script src="../shared/site.js"></script>
+<script src="../data/plays.js"></script>
+<script src="../shared/court.js"></script>
+</body>
+</html>

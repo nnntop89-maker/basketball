@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1522">
+<meta name="robots" content="noindex">
+<title>일정·공지 | OCEANS Basketball</title>
+<link rel="stylesheet" href="../shared/site.css">
+</head>
+<body>
+<div class="site">
+  <header id="masthead" data-root="../" data-active="schedule"></header>
+  <section class="intro"><p class="eyebrow">SCHEDULE · MEMBERS ONLY</p><h1>일정·공지</h1><p>다가오는 경기·연습 일정과 팀 공지입니다.</p></section>
+  <main id="locked"></main>
+  <footer id="footer"></footer>
+</div>
+<script src="../shared/site.js"></script>
+<script src="../shared/lock.js"></script>
+<script>
+(() => {
+  const esc = SiteUtil.esc;
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
+  const ev = (e) => `<div class="event"><div class="when">${esc(e.date)}${e.time ? `<br><small>${esc(e.time)}</small>` : ''}</div><div><strong>${esc(e.title)}</strong><span class="kind">${esc(e.kind || '')}</span>${e.place ? `<div class="muted">${esc(e.place)}</div>` : ''}${e.note ? `<div class="muted">${esc(e.note)}</div>` : ''}</div></div>`;
+  function render(data, el) {
+    const events = [...(data.events || [])].sort((a, b) => a.date.localeCompare(b.date));
+    const next = events.filter((e) => e.date >= today), past = events.filter((e) => e.date < today).reverse().slice(0, 5);
+    const notices = [...(data.notices || [])].sort((a, b) => b.date.localeCompare(a.date));
+    el.innerHTML = `<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+      <section class="panel"><h2>다가오는 일정</h2>${next.map(ev).join('') || '<p class="empty">예정된 일정이 없습니다.</p>'}
+        ${past.length ? `<h2 style="margin-top:18px">지난 일정</h2>${past.map(ev).join('')}` : ''}</section>
+      <section class="panel"><h2>공지</h2>${notices.map((n) => `<article class="event" style="grid-template-columns:1fr"><div><span class="muted">${esc(n.date)}</span><h3 style="margin:2px 0">${esc(n.title)}</h3>${SiteUtil.markdown(n.body || '')}</div></article>`).join('') || '<p class="empty">공지가 없습니다.</p>'}</section>
+    </div><p class="muted" style="font-size:12px">갱신 ${esc(data.updated || '')}</p>`;
+  }
+  SiteLock.mount({ section: 'schedule', url: '../data/private/schedule.enc.json', el: document.getElementById('locked'), render });
+})();
+</script>
+</body>
+</html>

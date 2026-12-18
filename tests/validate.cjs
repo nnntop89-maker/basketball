@@ -1,0 +1,59 @@
+// 공개 데이터 검사: 전술판(data/plays.js)과 노트 목록(data/notes.js), 암호화 파일 형식.
+// 실행: node tests/validate.cjs  (CI 와 tools/site.py check 가 부른다)
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const root = path.resolve(__dirname, '..');
+const errors = [];
+const fail = (m) => errors.push(m);
+const load = (rel) => { const w = {}; vm.runInNewContext(fs.readFileSync(path.join(root, rel), 'utf8'), { window: w }); return w; };
+
+// 전술판
+const PLAYS = load('data/plays.js').PLAYS || {};
+const ids = Object.keys(PLAYS);
+if (!ids.length) fail('data/plays.js: 플레이가 없습니다');
+for (const id of ids) {
+  const p = PLAYS[id], w = `plays.${id}`;
+  if (!/^[a-z0-9][a-z0-9-]*$/i.test(id)) fail(`${w}: id 는 영문·숫자·- 만`);
+  if (!['offense', 'defense'].includes(p.type)) fail(`${w}.type: offense 또는 defense`);
+  if (!p.name) fail(`${w}.name 필요`);
+  if (!Array.isArray(p.focus)) fail(`${w}.focus 배열 필요`);
+  if (!Array.isArray(p.steps) || !p.steps.length) { fail(`${w}.steps 필요`); continue; }
+  const first = Object.keys(p.steps[0].pos || {}).sort().join(',');
+  p.steps.forEach((s, i) => {
+    const sw = `${w}.steps[${i}]`, pos = s.pos || {};
+    if (Object.keys(pos).sort().join(',') !== first) fail(`${sw}: 선수 구성이 첫 단계와 다릅니다`);
+    for (const [k, v] of Object.entries(pos)) {
+      if (!/^x?[1-5]$/.test(k)) fail(`${sw}.pos.${k}: 1~5 또는 x1~x5`);
+      if (!Array.isArray(v) || v.length !== 2 || v[0] < 0 || v[0] > 50 || v[1] < 0 || v[1] > 47) fail(`${sw}.pos.${k}: 코트(0~50, 0~47) 밖`);
+    }
+    if (!(String(s.ball) in pos)) fail(`${sw}.ball: 코트에 없는 선수 ${s.ball}`);
+    if (s.pass && !(s.pass.length === 2 && s.pass.every((x) => String(x) in pos))) fail(`${sw}.pass: [보낸 선수, 받은 선수]`);
+    if (s.screen !== undefined && !(String(s.screen) in pos)) fail(`${sw}.screen: 코트에 없는 선수`);
+    if (typeof s.note !== 'string' || !s.note.trim()) fail(`${sw}.note 필요`);
+  });
+}
+
+// 노트 목록
+const NOTES = load('data/notes.js').SITE_NOTES;
+if (!Array.isArray(NOTES)) fail('data/notes.js: SITE_NOTES 배열이 아닙니다');
+else for (const n of NOTES) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(n.date) || !n.title || !n.slug) fail(`notes.${n.slug}: date·title·slug 필요`);
+  if (n.play && !PLAYS[n.play]) fail(`notes.${n.slug}.play: 전술판에 없는 플레이 ${n.play}`);
+}
+
+// 팀원 전용 메뉴: 암호화 파일만 있어야 한다
+const priv = path.join(root, 'data', 'private');
+for (const f of fs.existsSync(priv) ? fs.readdirSync(priv) : []) {
+  if (!f.endsWith('.enc.json')) { fail(`data/private/${f}: 암호화 파일이 아닙니다`); continue; }
+  const b = JSON.parse(fs.readFileSync(path.join(priv, f), 'utf8'));
+  const keys = Object.keys(b).sort().join(',');
+  if (keys !== 'data,fp,iv,kdf,section,slots,v') fail(`data/private/${f}: 형식이 다릅니다 (${keys})`);
+  if (b.kdf && b.kdf.iter < 300000) fail(`data/private/${f}: 반복 횟수가 너무 적습니다`);
+  if (!b.slots || !Object.keys(b.slots).length) fail(`data/private/${f}: 볼 수 있는 팀원이 없습니다`);
+  for (const s of Object.keys(b.slots || {})) if (!/^[0-9a-f]{16}$/.test(s)) fail(`data/private/${f}: slot 이름은 해시여야 합니다`);
+}
+
+if (errors.length) { console.error('검사 실패\n- ' + errors.join('\n- ')); process.exit(1); }
+console.log(`검사 통과: 플레이 ${ids.length}개, 노트 ${NOTES.length}개`);

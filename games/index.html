@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1522">
+<meta name="robots" content="noindex">
+<title>경기 기록 | OCEANS Basketball</title>
+<link rel="stylesheet" href="../shared/site.css">
+</head>
+<body>
+<div class="site">
+  <header id="masthead" data-root="../" data-active="games"></header>
+  <section class="intro"><p class="eyebrow">GAME LOG · MEMBERS ONLY</p><h1>경기 기록</h1><p>경기 결과와 개인 기록 추세입니다. 한 경기 수치는 참고용이고, 추세는 5경기 이상부터 표시합니다.</p></section>
+  <main id="locked"></main>
+  <footer id="footer"></footer>
+</div>
+<script src="../shared/site.js"></script>
+<script src="../shared/lock.js"></script>
+<script>
+(() => {
+  const esc = SiteUtil.esc;
+  const avg = (a, f) => a.length ? (a.reduce((s, g) => s + (f(g) || 0), 0) / a.length) : 0;
+  const pct = (a, k) => { let m = 0, t = 0; for (const g of a) { const v = g.me && g.me[k]; if (v) { m += v[0]; t += v[1]; } } return t ? `${Math.round(m / t * 100)}% (${m}/${t})` : '-'; };
+  const sa = (v) => v ? `${v[0]}/${v[1]}` : '-';
+  function spark(vals) {
+    if (vals.length < 2) return '';
+    const max = Math.max(...vals, 1), w = 300, h = 60, step = w / (vals.length - 1);
+    const pts = vals.map((v, i) => `${(i * step).toFixed(1)},${(h - v / max * (h - 6) - 3).toFixed(1)}`).join(' ');
+    return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:420px;height:70px" role="img" aria-label="경기별 득점 흐름"><polyline points="${pts}" fill="none" stroke="#ffb547" stroke-width="2.5"/></svg>`;
+  }
+  function render(data, el) {
+    const games = [...(data.games || [])].sort((a, b) => a.date.localeCompare(b.date));
+    if (!games.length) { el.innerHTML = '<div class="panel"><p class="empty">아직 기록된 경기가 없습니다.</p></div>'; return; }
+    const mine = games.filter((g) => g.me);
+    const w = games.filter((g) => g.result === 'W').length, l = games.filter((g) => g.result === 'L').length;
+    const tile = (v, t) => `<div class="stat"><strong>${v}</strong><span>${t}</span></div>`;
+    let trend = '<p class="muted">추세는 개인 기록이 5경기 이상 쌓이면 표시합니다.</p>';
+    if (mine.length >= 5) {
+      const last = mine.slice(-5), prev = mine.slice(0, -5);
+      const f = (a, k) => avg(a, (g) => g.me[k]).toFixed(1);
+      trend = `<p>최근 5경기 평균 득점 <b>${f(last, 'pts')}</b> · 리바운드 <b>${f(last, 'reb')}</b> · 어시스트 <b>${f(last, 'ast')}</b>` +
+        (prev.length ? ` <span class="muted">(이전 ${prev.length}경기: ${f(prev, 'pts')} · ${f(prev, 'reb')} · ${f(prev, 'ast')})</span>` : '') + '</p>' + spark(mine.map((g) => g.me.pts || 0));
+    }
+    const rows = games.slice().reverse().map((g) => {
+      const m = g.me || {};
+      return `<tr><td>${esc(g.date)}</td><td>${esc(g.opponent)}</td><td class="${esc(g.result)}">${esc(g.result || '')}</td><td>${g.score ? g.score.join(' : ') : ''}</td>` +
+        `<td>${m.pts ?? ''}</td><td>${m.reb ?? ''}</td><td>${m.ast ?? ''}</td><td>${m.stl ?? ''}</td><td>${sa(m.fg2)}</td><td>${sa(m.fg3)}</td><td>${sa(m.ft)}</td><td>${esc(g.note || '')}</td></tr>`;
+    }).join('');
+    el.innerHTML = `<div class="panel">
+      <h2>${esc((data.me && data.me.label) || '개인')} 기록</h2>
+      <div class="stats">${tile(games.length, '경기')}${tile(`${w}승 ${l}패`, '전적')}${tile(avg(mine, (g) => g.me.pts).toFixed(1), '평균 득점')}${tile(avg(mine, (g) => g.me.reb).toFixed(1), '평균 리바운드')}${tile(avg(mine, (g) => g.me.ast).toFixed(1), '평균 어시스트')}</div>
+      <p class="muted">2점 ${pct(mine, 'fg2')} · 3점 ${pct(mine, 'fg3')} · 자유투 ${pct(mine, 'ft')}</p>
+      ${trend}
+      <div class="table-wrap"><table><thead><tr><th>날짜</th><th>상대</th><th>결과</th><th>점수</th><th>득점</th><th>리바</th><th>어시</th><th>스틸</th><th>2점</th><th>3점</th><th>자유투</th><th>메모</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="muted" style="font-size:12px">갱신 ${esc(data.updated || '')}</p></div>`;
+  }
+  SiteLock.mount({ section: 'games', url: '../data/private/games.enc.json', el: document.getElementById('locked'), render });
+})();
+</script>
+</body>
+</html>

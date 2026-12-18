@@ -1,0 +1,19 @@
+{
+ "v": 1,
+ "section": "schedule",
+ "kdf": {
+  "name": "PBKDF2",
+  "hash": "SHA-256",
+  "iter": 600000
+ },
+ "slots": {
+  "0788fb46932ad660": {
+   "salt": "Qx2STIvjHFgLyDqpkHnPVA==",
+   "iv": "rGfwZaR90vsiebIx",
+   "key": "JGtca+Uk41FD85lOhFioum1xhIizRDfu0EHh0lkiaTtyR/hta0XL61xyQGwSIZWc"
+  }
+ },
+ "iv": "tefLJdvgNUqk4Yqe",
+ "data": "kdRIWkQX1T59hU0ZaLbNh7ipbaRaQge+6vmJA62M3CaXzWO8XNcWEdN0JT7+hWg9emp3RxoGnmPUBN5F2CM5138IxsaNxA==",
+ "fp": "d44f4e43868a48e12476adff7082dff7"
+}

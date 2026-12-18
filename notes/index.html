@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1522">
+<title>전술 노트 | OCEANS Basketball</title>
+<link rel="stylesheet" href="../shared/site.css">
+</head>
+<body>
+<div class="site">
+  <header id="masthead" data-root="../" data-active="notes"></header>
+  <section class="intro"><p class="eyebrow">PRACTICE &amp; TACTICS NOTES</p><h1>전술 노트</h1><p>연습 계획과 전술 설명을 날짜순으로 모았습니다.</p></section>
+  <main class="notes-layout">
+    <aside class="panel"><ul class="note-list" id="list"></ul></aside>
+    <article class="panel note-body" id="note"></article>
+  </main>
+  <footer id="footer"></footer>
+</div>
+<script src="../shared/site.js"></script>
+<script src="../data/notes.js"></script>
+<script>
+(() => {
+  const notes = window.SITE_NOTES || [], esc = SiteUtil.esc, plays = window.PLAYS;
+  const list = document.getElementById('list'), body = document.getElementById('note');
+  function show(slug, push) {
+    const n = notes.find((x) => x.slug === slug) || notes[0];
+    if (!n) { body.innerHTML = '<p class="empty">아직 노트가 없습니다.</p>'; return; }
+    if (push) { const u = new URL(location); u.searchParams.set('n', n.slug); history.replaceState(null, '', u); }
+    list.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.s === n.slug));
+    const tags = (n.tags || []).map((t) => `<span>${esc(t)}</span>`).join('');
+    const play = n.play ? `<p><a href="../plays/?play=${encodeURIComponent(n.play)}">전술판에서 보기 →</a></p>` : '';
+    body.innerHTML = `<p class="muted">${esc(n.date)}</p><h1 style="margin:0">${esc(n.title)}</h1><div class="tags">${tags}</div>${play}${SiteUtil.markdown(n.body)}`;
+  }
+  list.innerHTML = notes.map((n) => `<li><button type="button" data-s="${esc(n.slug)}"><small>${esc(n.date)}</small>${esc(n.title)}</button></li>`).join('');
+  list.onclick = (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.s, true); };
+  show(new URLSearchParams(location.search).get('n'), false);
+})();
+</script>
+</body>
+</html>

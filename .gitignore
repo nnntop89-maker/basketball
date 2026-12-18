@@ -1,0 +1,10 @@
+# 비공개 원본과 팀원 명단은 이 저장소에 두지 않는다 (tools/site.py 참고)
+members.json
+site-private/
+data/private/*.json
+!data/private/*.enc.json
+__pycache__/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
