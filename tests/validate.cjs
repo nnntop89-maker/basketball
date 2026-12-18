@@ -40,15 +40,29 @@ for (const [id, p, w] of [...ids.map((i) => [i, PLAYS[i], `plays.${i}`]), ...Obj
     if (s.pass && !(s.pass.length === 2 && s.pass.every((x) => String(x) in pos))) fail(`${sw}.pass: [보낸 선수, 받은 선수]`);
     if (s.screen !== undefined && !(String(s.screen) in pos)) fail(`${sw}.screen: 코트에 없는 선수`);
     if (typeof s.note !== 'string' || !s.note.trim()) fail(`${sw}.note 필요`);
+    if (s.alt !== undefined && (typeof s.alt !== 'string' || !s.alt.trim())) fail(`${sw}.alt: 막혔을 때 대안 한 줄(글자)`);
   });
 }
 
 // 노트 목록
-const NOTES = load('data/notes.js').SITE_NOTES;
+const NW = load('data/notes.js'), NOTES = NW.SITE_NOTES, CATS = NW.NOTE_CATEGORIES || [];
+const anyPlay = (id) => PLAYS[id] || recPlays[id];
 if (!Array.isArray(NOTES)) fail('data/notes.js: SITE_NOTES 배열이 아닙니다');
 else for (const n of NOTES) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(n.date) || !n.title || !n.slug) fail(`notes.${n.slug}: date·title·slug 필요`);
-  if (n.play && !PLAYS[n.play]) fail(`notes.${n.slug}.play: 전술판에 없는 플레이 ${n.play}`);
+  if (n.play && !anyPlay(n.play)) fail(`notes.${n.slug}.play: 전술판·추천 전술에 없는 플레이 ${n.play}`);
+  if (!CATS.includes(n.category)) fail(`notes.${n.slug}.category: ${CATS.join(', ')} 중 하나`);
+  for (const v of n.video || []) if (!/^https:\/\//.test(v)) fail(`notes.${n.slug}.video: https 주소만`);
+}
+
+// 연습 계획
+const PRACTICE = load('data/practice.js').SITE_PRACTICE;
+if (!Array.isArray(PRACTICE)) fail('data/practice.js: SITE_PRACTICE 배열이 아닙니다');
+else for (const pl of PRACTICE) {
+  for (const s of pl.slots) {
+    if (s.play && !anyPlay(s.play)) fail(`practice.${pl.slug}: 없는 전술 ${s.play}`);
+    if (s.note && !NOTES.some((n) => n.slug === s.note)) fail(`practice.${pl.slug}: 없는 노트 ${s.note}`);
+  }
 }
 
 // 팀원 전용 메뉴: 암호화 파일만 있어야 한다
@@ -64,4 +78,4 @@ for (const f of fs.existsSync(priv) ? fs.readdirSync(priv) : []) {
 }
 
 if (errors.length) { console.error('검사 실패\n- ' + errors.join('\n- ')); process.exit(1); }
-console.log(`검사 통과: 플레이 ${ids.length}개, 추천 ${REC.items.length}개, 노트 ${NOTES.length}개`);
+console.log(`검사 통과: 플레이 ${ids.length}개, 추천 ${REC.items.length}개, 노트 ${NOTES.length}개, 연습 계획 ${PRACTICE.length}개`);

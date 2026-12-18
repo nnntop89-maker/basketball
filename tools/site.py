@@ -45,7 +45,7 @@ ITER = 600_000
 NOTES_DIR = SITE / "content" / "notes"
 NOTES_JS = SITE / "data" / "notes.js"
 ENC_DIR = SITE / "data" / "private"
-PUBLIC_FILES = ["data/plays.js", "data/notes.js", "data/recommend.js"]  # 내용이 바뀌는 공개 데이터(화면 코드는 제외)
+PUBLIC_FILES = ["data/plays.js", "data/notes.js", "data/practice.js", "data/recommend.js"]  # 내용이 바뀌는 공개 데이터(화면 코드는 제외)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PII = [(re.compile(r"01[016789][- .]?\d{3,4}[- .]?\d{4}"), "전화번호"), (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "이메일")]
 
@@ -211,7 +211,13 @@ VALIDATE = {"games": validate_games, "schedule": validate_schedule}
 
 
 # ---------------- 노트 ----------------
-def parse_note(p):
+NOTE_CATEGORIES = ["하프코트 세트", "모션", "지역방어 공략", "속공·압박 탈출", "인바운드", "수비", "기본기"]
+PRACTICE_DIR = SITE / "content" / "practice"
+PRACTICE_JS = SITE / "data" / "practice.js"
+SLOT = re.compile(r"^-\s*(\d{1,3})\s*분\s*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*(?:\|\s*(note|play):([\w-]+)\s*)?$")
+
+
+def split_front(p):
     text = p.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     meta, body = {}, text
     if text.startswith("---\n"):
@@ -226,18 +232,61 @@ def parse_note(p):
     need(meta.get("title"), f"{p.name}: title 필요")
     date = meta.get("date") or p.stem[:10]
     need(DATE.match(date), f"{p.name}: date(YYYY-MM-DD) 필요")
+    return meta, body, date
+
+
+def parse_note(p):
+    # 머리말: title, date, category(NOTE_CATEGORIES 중 하나), tags(쉼표), play(전술판·추천 전술 id), video(https 주소, 쉼표)
+    meta, body, date = split_front(p)
+    cat = meta.get("category", "")
+    need(cat in NOTE_CATEGORIES, f"{p.name}: category 는 {NOTE_CATEGORIES} 중 하나")
     tags = [t.strip() for t in meta.get("tags", "").strip("[]").split(",") if t.strip()]
-    n = {"slug": p.stem, "date": date, "title": meta["title"], "tags": tags, "body": body.strip()}
+    videos = [v.strip() for v in meta.get("video", "").split(",") if v.strip()]
+    for v in videos:
+        need(v.startswith("https://"), f"{p.name}: video 는 https 주소만")
+    n = {"slug": p.stem, "date": date, "title": meta["title"], "category": cat, "tags": tags, "body": body.strip()}
     if meta.get("play"):
         n["play"] = meta["play"]
+    if videos:
+        n["video"] = videos
     return n
+
+
+def parse_practice(p):
+    # 연습 계획: 머리말 title, date, focus(한 줄) / 본문의 "- 10분 | 제목 | 설명 | note:노트이름 또는 play:전술id" 줄이 시간표, 나머지는 메모
+    meta, body, date = split_front(p)
+    slots, memo = [], []
+    for line in body.splitlines():
+        if line.lstrip().startswith("-") and "분" in line and "|" in line:
+            m = SLOT.match(line.strip())
+            need(m, f"{p.name}: 시간표 줄 형식은 '- 10분 | 제목 | 설명 | note:이름(선택)' 입니다 → {line.strip()}")
+            s = {"min": int(m.group(1)), "title": m.group(2), "desc": m.group(3)}
+            if m.group(4):
+                s[m.group(4)] = m.group(5)
+            slots.append(s)
+        else:
+            memo.append(line)
+    need(slots, f"{p.name}: 시간표 줄이 없습니다")
+    return {"slug": p.stem, "date": date, "title": meta["title"], "focus": meta.get("focus", ""),
+            "total": sum(s["min"] for s in slots), "slots": slots, "memo": "\n".join(memo).strip()}
 
 
 def notes_js():
     notes = [parse_note(p) for p in sorted(NOTES_DIR.glob("*.md"))]
     notes.sort(key=lambda n: (n["date"], n["slug"]), reverse=True)
     return "// 자동 생성: python tools/site.py build (원본은 content/notes/*.md). 직접 고치지 마세요.\nwindow.SITE_NOTES = " + \
-        json.dumps(notes, ensure_ascii=False, indent=1) + ";\n"
+        json.dumps(notes, ensure_ascii=False, indent=1) + ";\nwindow.NOTE_CATEGORIES = " + json.dumps(NOTE_CATEGORIES, ensure_ascii=False) + ";\n"
+
+
+def practice_js():
+    plans = [parse_practice(p) for p in sorted(PRACTICE_DIR.glob("*.md"))]
+    slugs = {p.stem for p in NOTES_DIR.glob("*.md")}
+    for pl in plans:
+        for s in pl["slots"]:
+            need("note" not in s or s["note"] in slugs, f"{pl['slug']}: 없는 노트 {s.get('note')}")
+    plans.sort(key=lambda n: (n["date"], n["slug"]), reverse=True)
+    return "// 자동 생성: python tools/site.py build (원본은 content/practice/*.md). 직접 고치지 마세요.\nwindow.SITE_PRACTICE = " + \
+        json.dumps(plans, ensure_ascii=False, indent=1) + ";\n"
 
 
 # ---------------- 암호화 ----------------
@@ -295,7 +344,8 @@ def load_private(section):
 
 def cmd_build(a):
     NOTES_JS.write_text(notes_js(), encoding="utf-8")
-    print(f"노트 목록: {NOTES_JS.relative_to(SITE)} ({len(list(NOTES_DIR.glob('*.md')))}개)")
+    PRACTICE_JS.write_text(practice_js(), encoding="utf-8")
+    print(f"노트 {len(list(NOTES_DIR.glob('*.md')))}개, 연습 계획 {len(list(PRACTICE_DIR.glob('*.md')))}개 → data/notes.js, data/practice.js")
     m = load_members()
     for section in SECTIONS:
         d = load_private(section)
@@ -315,6 +365,8 @@ def cmd_check(a):
     try:
         if not NOTES_JS.exists() or NOTES_JS.read_text(encoding="utf-8").replace("\r\n", "\n") != notes_js():
             bad("data/notes.js 가 content/notes 와 다릅니다 → python tools/site.py build")
+        if not PRACTICE_JS.exists() or PRACTICE_JS.read_text(encoding="utf-8").replace("\r\n", "\n") != practice_js():
+            bad("data/practice.js 가 content/practice 와 다릅니다 → python tools/site.py build")
     except Fail as e:
         bad(str(e))
 
@@ -344,7 +396,7 @@ def cmd_check(a):
     if m:
         words = [w for x in m["members"] for w in (x["id"], x.get("label", ""))] + m.get("privateWords", [])
         words = [w for w in words if len(w) >= 2]
-    public = [SITE / f for f in PUBLIC_FILES] + sorted(NOTES_DIR.glob("*.md"))
+    public = [SITE / f for f in PUBLIC_FILES] + sorted(NOTES_DIR.glob("*.md")) + sorted(PRACTICE_DIR.glob("*.md"))
     for p in public:
         if not p.exists():
             continue

@@ -10,31 +10,141 @@
 <body>
 <div class="site">
   <header id="masthead" data-root="../" data-active="notes"></header>
-  <section class="intro"><p class="eyebrow">PRACTICE &amp; TACTICS NOTES</p><h1>전술 노트</h1><p>연습 계획과 전술 설명을 날짜순으로 모았습니다.</p></section>
-  <main class="notes-layout">
-    <aside class="panel"><ul class="note-list" id="list"></ul></aside>
-    <article class="panel note-body" id="note"></article>
-  </main>
+  <section class="intro"><p class="eyebrow">PRACTICE &amp; TACTICS NOTES</p><h1>전술 노트</h1><p>상황별 전술 설명과 연습 계획입니다. 노트 안의 코트에서 바로 단계별로 재생할 수 있고, 노트마다 휴대폰으로 보낼 링크가 있습니다.</p></section>
+
+  <div class="view-tabs" role="tablist">
+    <button type="button" role="tab" data-view="notes" id="tabNotes">전술 노트</button>
+    <button type="button" role="tab" data-view="practice" id="tabPractice">연습 계획</button>
+  </div>
+
+  <section id="viewNotes">
+    <div class="note-tools">
+      <input id="search" type="search" placeholder="노트 검색 (제목·태그·본문)" aria-label="노트 검색" autocomplete="off">
+      <nav class="chips" id="cats" aria-label="상황별 분류"></nav>
+    </div>
+    <main class="notes-layout">
+      <aside class="panel"><ul class="note-list" id="list"></ul></aside>
+      <article class="panel note-body" id="note"></article>
+    </main>
+  </section>
+
+  <section id="viewPractice" hidden>
+    <main class="notes-layout">
+      <aside class="panel"><ul class="note-list" id="plist"></ul></aside>
+      <article class="panel note-body" id="plan"></article>
+    </main>
+  </section>
+
+  <details class="panel legend-panel"><summary>기호 범례 (그림 읽는 법)</summary><div class="legend" id="legend"></div>
+    <p class="muted">번호는 포지션(1 포인트가드 ~ 5 센터)입니다. 공을 가진 채 움직이면 지그재그(드리블), 공 없이 움직이면 실선(컷)입니다. 스크린은 스크리너 위의 T자로 표시합니다.</p></details>
   <footer id="footer"></footer>
 </div>
 <script src="../shared/site.js"></script>
+<script src="../data/plays.js"></script>
+<script src="../data/recommend.js"></script>
 <script src="../data/notes.js"></script>
+<script src="../data/practice.js"></script>
+<script src="../shared/court-draw.js"></script>
+<script src="../shared/mini-court.js"></script>
 <script>
 (() => {
-  const notes = window.SITE_NOTES || [], esc = SiteUtil.esc, plays = window.PLAYS;
-  const list = document.getElementById('list'), body = document.getElementById('note');
-  function show(slug, push) {
-    const n = notes.find((x) => x.slug === slug) || notes[0];
-    if (!n) { body.innerHTML = '<p class="empty">아직 노트가 없습니다.</p>'; return; }
-    if (push) { const u = new URL(location); u.searchParams.set('n', n.slug); history.replaceState(null, '', u); }
-    list.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.s === n.slug));
-    const tags = (n.tags || []).map((t) => `<span>${esc(t)}</span>`).join('');
-    const play = n.play ? `<p><a href="../plays/?play=${encodeURIComponent(n.play)}">전술판에서 보기 →</a></p>` : '';
-    body.innerHTML = `<p class="muted">${esc(n.date)}</p><h1 style="margin:0">${esc(n.title)}</h1><div class="tags">${tags}</div>${play}${SiteUtil.markdown(n.body)}`;
+  const esc = SiteUtil.esc, $ = (id) => document.getElementById(id);
+  const NOTES = window.SITE_NOTES || [], PLANS = window.SITE_PRACTICE || [], CATS = window.NOTE_CATEGORIES || [];
+  const REC = Object.fromEntries(((window.RECOMMEND || {}).items || []).map((r) => [r.id, r.play]));
+  const playOf = (id) => (window.PLAYS || {})[id] || REC[id];
+  const params = new URLSearchParams(location.search);
+  const state = { view: params.get('view') === 'practice' || params.get('p') ? 'practice' : 'notes', cat: params.get('c') || '전체', q: '', note: params.get('n'), plan: params.get('p') };
+  let mini = null;
+  $('legend').innerHTML = CourtDraw.LEGEND;
+
+  function setUrl() {
+    const u = new URL(location);
+    ['n', 'p', 'c', 'view'].forEach((k) => u.searchParams.delete(k));
+    if (state.view === 'practice') { u.searchParams.set('view', 'practice'); if (state.plan) u.searchParams.set('p', state.plan); }
+    else { if (state.note) u.searchParams.set('n', state.note); if (state.cat !== '전체') u.searchParams.set('c', state.cat); }
+    history.replaceState(null, '', u);
   }
-  list.innerHTML = notes.map((n) => `<li><button type="button" data-s="${esc(n.slug)}"><small>${esc(n.date)}</small>${esc(n.title)}</button></li>`).join('');
-  list.onclick = (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.s, true); };
-  show(new URLSearchParams(location.search).get('n'), false);
+  async function share(title, btn) {
+    const url = location.href;
+    try {
+      if (navigator.share) { await navigator.share({ title, url }); return; }
+      await navigator.clipboard.writeText(url);
+      btn.textContent = '링크 복사됨 ✓'; setTimeout(() => (btn.textContent = '📤 공유'), 1400);
+    } catch (e) { /* 취소 */ }
+  }
+  const mobile = () => matchMedia('(max-width:900px)').matches;
+
+  // ---------- 노트 ----------
+  const text = (n) => [n.title, n.category, n.body, ...(n.tags || [])].join(' ').toLowerCase();
+  const visible = () => NOTES.filter((n) => (state.cat === '전체' || n.category === state.cat) && (!state.q || text(n).includes(state.q)));
+  function chips() {
+    const all = [['전체', NOTES.length], ...CATS.map((c) => [c, NOTES.filter((n) => n.category === c).length])];
+    $('cats').innerHTML = all.map(([c, k]) => `<button type="button" class="${c === state.cat ? 'on' : ''}" data-c="${esc(c)}" ${k ? '' : 'disabled'}>${esc(c)} <small>${k}</small></button>`).join('');
+  }
+  function listNotes() {
+    const v = visible();
+    $('list').innerHTML = v.map((n) => `<li><button type="button" data-s="${esc(n.slug)}" class="${n.slug === state.note ? 'active' : ''}"><small>${esc(n.date)} · ${esc(n.category)}</small>${esc(n.title)}</button></li>`).join('') || '<li class="empty">맞는 노트가 없습니다.</li>';
+    return v;
+  }
+  function showNote(slug, scroll) {
+    const v = visible();
+    const n = NOTES.find((x) => x.slug === slug && v.includes(x)) || v[0];
+    if (mini) mini.stop();
+    if (!n) { $('note').innerHTML = '<p class="empty">아직 노트가 없습니다.</p>'; state.note = null; setUrl(); return; }
+    state.note = n.slug; setUrl(); listNotes();
+    const play = n.play && playOf(n.play);
+    const tags = (n.tags || []).map((t) => `<span>${esc(t)}</span>`).join('');
+    const videos = (n.video || []).map((u, i) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">참고 영상 ${i + 1} ↗</a></li>`).join('');
+    $('note').innerHTML = `<div class="note-top"><p class="muted">${esc(n.date)} · <a href="?c=${encodeURIComponent(n.category)}" data-c="${esc(n.category)}">${esc(n.category)}</a></p><button type="button" id="shareBtn">📤 공유</button></div>
+      <h1 style="margin:0">${esc(n.title)}</h1><div class="tags">${tags}</div>
+      ${play ? '<div id="miniBox"></div>' : ''}
+      ${SiteUtil.markdown(n.body)}
+      ${videos ? `<h2>참고 영상</h2><ul>${videos}</ul>` : ''}`;
+    $('shareBtn').onclick = (e) => share(n.title, e.currentTarget);
+    mini = play ? MiniCourt.mount($('miniBox'), play, { link: `../plays/?play=${encodeURIComponent(n.play)}` }) : null;
+    if (scroll && mobile()) $('note').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('list').onclick = (e) => { const b = e.target.closest('button'); if (b) showNote(b.dataset.s, true); };
+  $('cats').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.cat = b.dataset.c; chips(); showNote(state.note, false); };
+  $('note').addEventListener('click', (e) => { const a = e.target.closest('a[data-c]'); if (a) { e.preventDefault(); state.cat = a.dataset.c; chips(); showNote(state.note, false); } });
+  $('search').oninput = (e) => { state.q = e.target.value.trim().toLowerCase(); showNote(state.note, false); };
+
+  // ---------- 연습 계획 ----------
+  function showPlan(slug, scroll) {
+    const pl = PLANS.find((x) => x.slug === slug) || PLANS[0];
+    $('plist').innerHTML = PLANS.map((x) => `<li><button type="button" data-s="${esc(x.slug)}" class="${pl && x.slug === pl.slug ? 'active' : ''}"><small>${esc(x.date)} · ${x.total}분</small>${esc(x.title)}</button></li>`).join('');
+    if (!pl) { $('plan').innerHTML = '<p class="empty">아직 연습 계획이 없습니다.</p>'; return; }
+    state.plan = pl.slug; setUrl();
+    let t = 0;
+    const rows = pl.slots.map((s) => {
+      const start = t; t += s.min;
+      const link = s.note ? `<a href="?n=${encodeURIComponent(s.note)}" data-note="${esc(s.note)}">노트 보기 →</a>`
+        : s.play ? `<a href="../plays/?play=${encodeURIComponent(s.play)}">전술판 →</a>` : '';
+      return `<li class="slot"><div class="slot-time"><b>${s.min}분</b><small>${start}~${t}분</small></div>
+        <div><strong>${esc(s.title)}</strong><div class="muted">${esc(s.desc)}</div>${link}</div></li>`;
+    }).join('');
+    $('plan').innerHTML = `<div class="note-top"><p class="muted">${esc(pl.date)} · 총 ${pl.total}분</p><button type="button" id="shareBtn">📤 공유</button></div>
+      <h1 style="margin:0">${esc(pl.title)}</h1>${pl.focus ? `<p class="rec-role">초점: ${esc(pl.focus)}</p>` : ''}
+      <ol class="timeline">${rows}</ol>${pl.memo ? SiteUtil.markdown(pl.memo) : ''}`;
+    $('shareBtn').onclick = (e) => share(pl.title, e.currentTarget);
+    if (scroll && mobile()) $('plan').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('plist').onclick = (e) => { const b = e.target.closest('button'); if (b) showPlan(b.dataset.s, true); };
+  $('plan').addEventListener('click', (e) => { const a = e.target.closest('a[data-note]'); if (a) { e.preventDefault(); state.note = a.dataset.note; state.cat = '전체'; view('notes'); } });
+
+  // ---------- 탭 ----------
+  function view(v) {
+    state.view = v;
+    $('viewNotes').hidden = v !== 'notes'; $('viewPractice').hidden = v !== 'practice';
+    $('tabNotes').classList.toggle('on', v === 'notes'); $('tabPractice').classList.toggle('on', v === 'practice');
+    $('tabNotes').setAttribute('aria-selected', v === 'notes'); $('tabPractice').setAttribute('aria-selected', v === 'practice');
+    if (v === 'notes') { chips(); showNote(state.note, false); } else { if (mini) mini.stop(); showPlan(state.plan, false); }
+  }
+  $('tabNotes').textContent = `전술 노트 ${NOTES.length}`;
+  $('tabPractice').textContent = `연습 계획 ${PLANS.length}`;
+  document.querySelector('.view-tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) view(b.dataset.view); };
+  if (!CATS.includes(state.cat)) state.cat = '전체';
+  view(state.view);
 })();
 </script>
 </body>

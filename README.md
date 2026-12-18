@@ -2,14 +2,15 @@
 
 전술판과 전술 노트는 누구나, 경기 기록과 일정·공지는 등록된 팀원만 볼 수 있는 정적 사이트입니다.
 GitHub Pages 로 올리며, 빌드 도구 없이 HTML·JS 만으로 동작합니다.
-구성과 배포 방식은 [bjpark-lab/basketball](https://github.com/bjpark-lab/basketball)을 참고했고, 코드는 새로 작성했습니다.
+구성과 배포 방식은 [bjpark-lab/basketball](https://github.com/bjpark-lab/basketball)을 참고했고, 코드는 새로 작성했습니다. 전술 노트의 형식(번호 단계와 막혔을 때 대안, 상황별 분류, 기호 범례, 연습 계획)은 Coach's Clipboard, Coaching Toolbox, HoopTactics, The Hoops Geek 의 공개 페이지를 참고했습니다.
 
 ## 메뉴와 권한
 
 | 메뉴 | 주소 | 권한 | 고치는 곳 |
 |---|---|---|---|
 | 전술판 | `plays/` | 공개 | `data/plays.js` (개인 전술판과 같은 형식) |
-| 전술 노트 | `notes/` | 공개 | `content/notes/YYYY-MM-DD-이름.md` → build 가 `data/notes.js` 생성 |
+| 전술 노트 | `notes/` | 공개 | `content/notes/YYYY-MM-DD-이름.md` → build 가 `data/notes.js` 생성 (상황별 분류·검색·노트 안 코트 재생·공유 링크) |
+| 연습 계획 | `notes/?view=practice` | 공개 | `content/practice/YYYY-MM-DD-이름.md` (`- 10분 \| 제목 \| 설명 \| note:… 또는 play:…`) → `data/practice.js` |
 | 경기 기록 | `games/` | 팀원 전용 | 비공개 원본 `basketball-tactics-board/site-private/games.json` |
 | 일정·공지 | `schedule/` | 팀원 전용 | 비공개 원본 `basketball-tactics-board/site-private/schedule.json` |
 

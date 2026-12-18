@@ -86,6 +86,46 @@ button.primary{background:var(--accent);color:#1b1206;border-color:var(--accent)
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
 .tags span{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
 
+/* 기호 범례 */
+.lg{display:inline-flex;align-items:center;gap:5px}
+.lg i{display:inline-block;width:11px;height:11px;border-radius:50%}
+.legend-panel{margin-top:16px}
+.legend-panel summary{cursor:pointer;font-weight:700}
+.legend-panel .legend{margin:10px 0 6px;font-size:13px}
+.steps .alt,.mini-steps .alt{display:block;color:#ffb547;font-size:12px;margin-top:2px}
+
+/* 노트 보기: 탭·검색·분류 */
+.view-tabs{display:flex;gap:6px;margin-bottom:12px}
+.view-tabs button.on{background:var(--accent);color:#1b1206;border-color:var(--accent);font-weight:700}
+.note-tools{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.note-tools input{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0f1a2a;color:var(--text);font:inherit;max-width:420px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border-radius:999px;padding:5px 12px;font-size:13px}
+.chips button small{color:var(--muted);margin-left:3px}
+.chips button.on{background:var(--accent);color:#1b1206;border-color:var(--accent)}
+.chips button.on small{color:#1b1206}
+.chips button:disabled{opacity:.4;cursor:default}
+.note-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.note-top p{margin:0}
+
+/* 노트 안 미니 코트 */
+.mini{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin:14px 0 8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#0f1a2a}
+.mini svg{width:100%;height:auto;display:block;border-radius:8px}
+.mini-note{font-weight:600;margin:8px 0 0;min-height:24px}
+.mini .transport{margin-top:6px}
+.mini .transport button{padding:6px 11px}
+.mini-link{font-size:13px;display:inline-block;margin-top:6px}
+.mini-steps{margin:0;padding-left:20px;font-size:14px}
+.mini-steps li{cursor:pointer;color:var(--muted);padding:3px 0}
+.mini-steps li.cur{color:var(--text);font-weight:600}
+
+/* 연습 계획 시간표 */
+.timeline{list-style:none;margin:14px 0;padding:0}
+.slot{display:grid;grid-template-columns:86px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.slot-time b{display:block;color:var(--accent);font-size:17px}
+.slot-time small{color:var(--muted)}
+.slot a{font-size:13px}
+
 /* 팀원 전용 메뉴: 로그인 */
 .lockbox{max-width:380px;margin:30px auto}
 .lockbox label{display:block;margin:10px 0 4px;color:var(--muted);font-size:13px}
@@ -109,6 +149,8 @@ th{color:var(--muted);font-weight:600}
 
 @media (max-width:900px){
   .board-layout,.notes-layout{grid-template-columns:minmax(0,1fr)}
+  .mini{grid-template-columns:minmax(0,1fr)}
+  .notes-layout>aside{max-height:240px;overflow:auto}
   .board-layout>aside:first-child{order:2}
   .board-layout>aside:last-child{order:3}
   .intro h1{font-size:24px}

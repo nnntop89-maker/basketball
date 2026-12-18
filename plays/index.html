@@ -20,11 +20,6 @@
       <h2 id="title"></h2>
       <div class="court-wrap">
         <svg id="court" viewBox="0 0 500 470" role="img" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <marker id="mMove" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L11 6L1 11Z" fill="#2361b2"/></marker>
-            <marker id="mPass" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L11 6L1 11Z" fill="#d4554c"/></marker>
-            <marker id="mShot" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L11 6L1 11Z" fill="#c89429"/></marker>
-          </defs>
           <g id="layer"></g>
         </svg>
       </div>
@@ -38,7 +33,7 @@
         <button type="button" id="copy">링크 복사</button>
         <span class="count" id="count"></span>
       </div>
-      <div class="legend"><span class="b">● 우리 팀 / → 이동</span><span class="g">● 상대</span><span class="r">┄▶ 패스</span><span style="color:#a88bff">┤ 스크린</span><span class="y">┄▶ 슛</span></div>
+      <div class="legend" id="legend"></div>
     </section>
     <aside class="panel">
       <h2>단계별 보기</h2><ol class="steps" id="steps"></ol>
@@ -52,6 +47,8 @@
 <script src="../data/plays.js"></script>
 <script src="../data/recommend.js"></script>
 <script src="../shared/picks.js"></script>
+<script src="../shared/court-draw.js"></script>
+<script>document.getElementById('legend').innerHTML = CourtDraw.LEGEND;</script>
 <script src="../shared/court.js"></script>
 </body>
 </html>
