@@ -13,6 +13,9 @@
   python tools/site.py member show <아이디>   # 비밀번호 확인 (팀원에게 전달할 때, PC 에서 사용자만)
   python tools/site.py member reset <아이디>  # 새 비밀번호 발급
   python tools/site.py member remove <아이디> # 권한 회수 (그 뒤 build·publish 필요)
+  python tools/site.py member access <아이디> --sections schedule   # 볼 수 있는 메뉴 변경
+  (reset·add 에 --password 또는 환경변수 BB_SITE_NEW_PASSWORD 로 비밀번호 지정 가능)
+  텔레그램: 농구 봇에서 /팀원 … (브리지가 이 명령을 대신 실행한다)
 
   python tools/site.py build [--force]  # 노트 목록 생성 + 팀원 전용 메뉴 암호화
   python tools/site.py check [--ci]     # 형식·개인정보·평문 유출 검사 (--ci: 비밀값 없이 가능한 검사만)
@@ -71,6 +74,29 @@ def new_password():
     return f"{raw[:4]}-{raw[4:8]}-{raw[8:]}"
 
 
+def chosen_password(a):
+    # 지정 비밀번호: --password 또는 환경변수 BB_SITE_NEW_PASSWORD(명령줄에 남기지 않을 때). 없으면 자동 생성.
+    pw = a.password or os.environ.get("BB_SITE_NEW_PASSWORD") or ""
+    if not pw:
+        return new_password()
+    if len(pw) < 8 or any(c.isspace() for c in pw):
+        raise Fail("비밀번호는 공백 없이 8자 이상으로 정해 주세요")
+    return pw
+
+
+def parse_sections(s):
+    alias = {"기록": "games", "경기": "games", "일정": "schedule", "공지": "schedule", "전체": "games,schedule", "all": "games,schedule"}
+    secs = []
+    for part in s.split(","):
+        for v in alias.get(part.strip(), part.strip()).split(","):
+            if v and v not in secs:
+                secs.append(v)
+    bad = [v for v in secs if v not in SECTIONS]
+    if bad or not secs:
+        raise Fail(f"메뉴는 games(기록), schedule(일정), 전체 중에서 골라 주세요: {s}")
+    return secs
+
+
 def norm_id(s):
     s = s.strip().lower()
     if not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{1,31}", s):
@@ -93,15 +119,18 @@ def cmd_member(a):
     if a.action == "add":
         if mid in by:
             raise Fail(f"이미 있는 아이디입니다: {mid}")
-        secs = [s.strip() for s in a.sections.split(",") if s.strip()]
-        bad = [s for s in secs if s not in SECTIONS]
-        if bad:
-            raise Fail(f"없는 메뉴: {bad}. 가능한 값: {list(SECTIONS)}")
-        x = {"id": mid, "label": a.label or mid, "sections": secs, "password": new_password()}
+        secs = parse_sections(a.sections)
+        x = {"id": mid, "label": a.label or mid, "sections": secs, "password": chosen_password(a)}
         m["members"].append(x)
         save_members(m)
         print(f"추가: {mid} → {', '.join(secs)}. build·publish 뒤부터 열립니다.")
         print(f"비밀번호: {x['password']}" if a.show else f"비밀번호 확인: python tools/site.py member show {mid}")
+    elif a.action == "access":
+        if mid not in by:
+            raise Fail(f"없는 아이디: {mid}")
+        by[mid]["sections"] = parse_sections(a.sections)
+        save_members(m)
+        print(f"권한 변경: {mid} → {', '.join(by[mid]['sections'])}. build·publish 뒤 적용됩니다.")
     elif a.action == "show":
         if mid not in by:
             raise Fail(f"없는 아이디: {mid}")
@@ -109,9 +138,10 @@ def cmd_member(a):
     elif a.action == "reset":
         if mid not in by:
             raise Fail(f"없는 아이디: {mid}")
-        by[mid]["password"] = new_password()
+        by[mid]["password"] = chosen_password(a)
         save_members(m)
-        print(f"새 비밀번호를 만들었습니다. 확인: python tools/site.py member show {mid}  (build·publish 뒤 적용)")
+        print(f"비밀번호를 바꿨습니다: {mid} (build·publish 뒤 적용)")
+        print(f"비밀번호: {by[mid]['password']}" if a.show else f"확인: python tools/site.py member show {mid}")
     elif a.action == "remove":
         if mid not in by:
             raise Fail(f"없는 아이디: {mid}")
@@ -377,11 +407,12 @@ def main():
     ap = argparse.ArgumentParser(description="농구 사이트 관리")
     sub = ap.add_subparsers(dest="cmd", required=True)
     pm = sub.add_parser("member")
-    pm.add_argument("action", choices=["add", "list", "show", "reset", "remove"])
+    pm.add_argument("action", choices=["add", "list", "show", "reset", "remove", "access"])
+    pm.add_argument("--password", help="지정 비밀번호(add·reset). 생략하면 자동 생성")
     pm.add_argument("id", nargs="?")
     pm.add_argument("--label")
     pm.add_argument("--sections", default="games,schedule")
-    pm.add_argument("--show", action="store_true", help="add 때 비밀번호를 바로 출력")
+    pm.add_argument("--show", action="store_true", help="add·reset 때 비밀번호를 바로 출력")
     pb = sub.add_parser("build")
     pb.add_argument("--force", action="store_true")
     pc = sub.add_parser("check")

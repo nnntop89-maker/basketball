@@ -3,8 +3,8 @@
 (function () {
   'use strict';
   const SITE = {
-    team: 'OCEANS',
-    subtitle: 'BASKETBALL',
+    team: 'KS',
+    subtitle: 'Basketball',
     menus: [
       { id: 'plays', path: 'plays/', name: '전술판', access: 'public', desc: '단계별로 움직이는 공격·수비 플레이.' },
       { id: 'notes', path: 'notes/', name: '전술 노트', access: 'public', desc: '연습 계획과 전술 설명 모음.' },

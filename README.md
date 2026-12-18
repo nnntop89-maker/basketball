@@ -1,4 +1,4 @@
-# OCEANS Basketball 사이트
+# KS Basketball 사이트
 
 전술판과 전술 노트는 누구나, 경기 기록과 일정·공지는 등록된 팀원만 볼 수 있는 정적 사이트입니다.
 GitHub Pages(Actions 배포)로 올리며, 빌드 도구 없이 HTML·JS 만으로 동작합니다.
