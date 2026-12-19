@@ -49,6 +49,12 @@ button.primary{background:var(--accent);color:#1b1206;border-color:var(--accent)
 .board-layout{display:grid;grid-template-columns:230px 1fr 280px;gap:16px;align-items:start}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 .tabs button.on{background:var(--accent);color:#1b1206;border-color:var(--accent);font-weight:700}
+.team-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.team-filter button{padding:4px 10px;font-size:13px;border-radius:999px}
+.team-filter button.on{background:#1a2940;border-color:var(--accent);color:var(--accent);font-weight:700}
+.playlist .grp{margin:8px 0 2px;font-size:12px;color:var(--muted);letter-spacing:.04em}
+.playlist .tag{display:inline-block;font-size:10px;margin-right:6px;padding:0 6px;border-radius:999px;border:1px solid var(--line);color:var(--muted);vertical-align:1px}
+.play-ref{margin:6px 0 0;font-size:13px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap}
 .playlist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .playlist button{width:100%;text-align:left;background:transparent;border-color:transparent}
 .playlist button.active{border-color:var(--accent);background:#1a2940}

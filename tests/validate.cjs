@@ -12,6 +12,14 @@ const load = (rel) => { const w = {}; vm.runInNewContext(fs.readFileSync(path.jo
 // 전술판
 const PLAYS = load('data/plays.js').PLAYS || {};
 const ids = Object.keys(PLAYS);
+// 팀 플레이북 전술(data/teams.js, tools/import_playbook.cjs 가 만든다): 전술판에만 들어가고 노트·연습 계획에서는 쓰지 않는다
+const TEAM = {}; { const w = { PLAYS: TEAM }; vm.runInNewContext(fs.readFileSync(path.join(root, 'data/teams.js'), 'utf8'), { window: w }); }
+for (const [id, p] of Object.entries(TEAM)) {
+  if (PLAYS[id]) fail(`teams.${id}: data/plays.js 와 id 가 겹칩니다`);
+  if (!['SSIT', 'MORE'].includes(p.team) || !p.cat) fail(`teams.${id}: team(SSIT·MORE)·cat 필요`);
+  if (!p.ref || !/^https:\/\//.test(p.ref.url || '')) fail(`teams.${id}.ref: 원본 https 링크 필요`);
+  for (const v of p.video || []) if (!/^https:\/\//.test(v)) fail(`teams.${id}.video: https 주소만`);
+}
 if (!ids.length) fail('data/plays.js: 플레이가 없습니다');
 // 추천 전술(data/recommend.js)도 같은 규칙으로 본다
 const REC = load('data/recommend.js').RECOMMEND || { items: [] };
@@ -22,7 +30,7 @@ for (const r of REC.items) {
   if (!r.why || !r.role || !r.ref || !/^https:\/\//.test(r.ref.url || '')) fail(`recommend.${r.id}: why·role·ref(https) 필요`);
   recPlays[r.id] = r.play || {};
 }
-for (const [id, p, w] of [...ids.map((i) => [i, PLAYS[i], `plays.${i}`]), ...Object.entries(recPlays).map(([i, x]) => [i, x, `recommend.${i}`])]) {
+for (const [id, p, w] of [...ids.map((i) => [i, PLAYS[i], `plays.${i}`]), ...Object.entries(recPlays).map(([i, x]) => [i, x, `recommend.${i}`]), ...Object.entries(TEAM).map(([i, x]) => [i, x, `teams.${i}`])]) {
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(id)) fail(`${w}: id 는 영문·숫자·- 만`);
   if (!['offense', 'defense'].includes(p.type)) fail(`${w}.type: offense 또는 defense`);
   if (!p.name) fail(`${w}.name 필요`);
@@ -38,7 +46,7 @@ for (const [id, p, w] of [...ids.map((i) => [i, PLAYS[i], `plays.${i}`]), ...Obj
     }
     if (!(String(s.ball) in pos)) fail(`${sw}.ball: 코트에 없는 선수 ${s.ball}`);
     if (s.pass && !(s.pass.length === 2 && s.pass.every((x) => String(x) in pos))) fail(`${sw}.pass: [보낸 선수, 받은 선수]`);
-    if (s.screen !== undefined && !(String(s.screen) in pos)) fail(`${sw}.screen: 코트에 없는 선수`);
+    for (const sc of [].concat(s.screen === undefined ? [] : s.screen)) if (!(String(sc) in pos)) fail(`${sw}.screen: 코트에 없는 선수`);
     if (typeof s.note !== 'string' || !s.note.trim()) fail(`${sw}.note 필요`);
     if (s.alt !== undefined && (typeof s.alt !== 'string' || !s.alt.trim())) fail(`${sw}.alt: 막혔을 때 대안 한 줄(글자)`);
   });
@@ -78,4 +86,4 @@ for (const f of fs.existsSync(priv) ? fs.readdirSync(priv) : []) {
 }
 
 if (errors.length) { console.error('검사 실패\n- ' + errors.join('\n- ')); process.exit(1); }
-console.log(`검사 통과: 플레이 ${ids.length}개, 추천 ${REC.items.length}개, 노트 ${NOTES.length}개, 연습 계획 ${PRACTICE.length}개`);
+console.log(`검사 통과: 플레이 ${ids.length}개, 팀 전술 ${Object.keys(TEAM).length}개, 추천 ${REC.items.length}개, 노트 ${NOTES.length}개, 연습 계획 ${PRACTICE.length}개`);

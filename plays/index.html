@@ -10,9 +10,10 @@
 <body>
 <div class="site">
   <header id="masthead" data-root="../" data-active="plays"></header>
-  <section class="intro"><p class="eyebrow">TACTICS BOARD</p><h1>전술판</h1><p>단계별 이동·패스·스크린을 코트에서 확인하세요. ← → 키로 넘기고, 스페이스로 자동 재생합니다. 아래 <a href="#recommend">추천 전술</a>에서 팀 플레이북(SSIT·MORE) 전술을 골라 넣을 수 있습니다.</p></section>
+  <section class="intro"><p class="eyebrow">TACTICS BOARD</p><h1>전술판</h1><p>단계별 이동·패스·스크린을 코트에서 확인하세요. ← → 키로 넘기고, 스페이스로 자동 재생합니다. 왼쪽에서 <b>SSIT·MORE</b> 팀 플레이북 전술을 고를 수 있고, 아래 <a href="#recommend">추천 전술</a>에서는 내 역할에 맞는 것을 골라 넣을 수 있습니다.</p></section>
   <main class="board-layout">
     <aside class="panel">
+      <div class="team-filter" id="teamFilter" role="group" aria-label="팀 선택"></div>
       <div class="tabs"><button type="button" id="tabOff">공격</button><button type="button" id="tabDef">수비</button></div>
       <ul class="playlist" id="playlist"></ul>
     </aside>
@@ -24,6 +25,7 @@
         </svg>
       </div>
       <p class="step-note" id="note"></p>
+      <p class="play-ref" id="playRef"></p>
       <div class="transport">
         <button type="button" id="first" title="처음으로">↺</button>
         <button type="button" id="prev">← 이전</button>
@@ -45,6 +47,7 @@
 </div>
 <script src="../shared/site.js"></script>
 <script src="../data/plays.js"></script>
+<script src="../data/teams.js"></script>
 <script src="../data/recommend.js"></script>
 <script src="../shared/picks.js"></script>
 <script src="../shared/court-draw.js"></script>

@@ -82,8 +82,9 @@
         if (dribbling) dribble(g, P(a), P(b)); else arrow(g, P(a), P(b), COLORS.move, false, 'mMove');
       }
       if (st.pass && pv[st.pass[0]] && pv[st.pass[1]]) arrow(g, P(pv[st.pass[0]]), P(pv[st.pass[1]]), COLORS.pass, true, 'mPass');
-      if (st.screen && pv[st.screen]) {
-        const [x, y] = P(pv[st.screen]);
+      for (const sc of [].concat(st.screen || [])) {   // 스크린은 한 명 또는 여러 명(배열)
+        if (!pv[sc]) continue;
+        const [x, y] = P(pv[sc]);
         g.append(el('path', { d: `M${x - 14} ${y - 22}H${x + 14}M${x} ${y - 22}V${y - 14}`, stroke: COLORS.screen, 'stroke-width': 4, fill: 'none' }));
       }
     }

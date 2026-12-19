@@ -9,7 +9,11 @@
   let keys = Object.keys(PLAYS);  // 추천 전술을 추가하면 Board.refresh() 로 다시 센다
   const $ = (id) => document.getElementById(id);
   const esc = window.SiteUtil.esc;
-  const byType = (t) => keys.filter((k) => PLAYS[k].type === t);
+  // 팀 필터: all 전체, mine 기본(내 전술·추천), SSIT, MORE (data/teams.js 의 전술은 team 이 있다)
+  let team = 'all';
+  const teamOf = (k) => PLAYS[k].team || 'mine';
+  const byType = (t) => keys.filter((k) => PLAYS[k].type === t && (team === 'all' || teamOf(k) === team));
+  const TEAM_BTNS = [['all', '전체'], ['mine', '기본'], ['SSIT', 'SSIT'], ['MORE', 'MORE']];
 
   let key = keys[0], step = 0, mirror = false, timer = null, anim = null, tab = 'offense', shown = {};
   const steps = () => PLAYS[key].steps;
@@ -49,15 +53,26 @@
 
   function list() {
     const mark = (p) => p.picked ? '★ ' : p.preview ? '👁 ' : '';
-    $('playlist').innerHTML = byType(tab).map((k) => `<li><button type="button" data-k="${esc(k)}" class="${k === key ? 'active' : ''}">${mark(PLAYS[k])}${esc(PLAYS[k].name)}</button></li>`).join('');
+    let cat = null;
+    $('playlist').innerHTML = byType(tab).map((k) => {
+      const p = PLAYS[k], head = p.team && team !== 'all' && p.cat !== cat ? `<li class="grp">${esc(p.cat)}</li>` : '';
+      cat = p.cat;
+      const tag = p.team && team === 'all' ? `<span class="tag">${esc(p.team)}</span>` : '';
+      return `${head}<li><button type="button" data-k="${esc(k)}" class="${k === key ? 'active' : ''}">${mark(p)}${tag}${esc(p.name)}</button></li>`;
+    }).join('') || '<li class="muted">이 조건의 전술이 없습니다</li>';
     $('tabOff').classList.toggle('on', tab === 'offense');
     $('tabDef').classList.toggle('on', tab === 'defense');
   }
   function load(k, push = true) {
     if (!PLAYS[k]) k = keys[0];
     key = k; step = 0; stop(); tab = PLAYS[k].type; shown = posAt(0);
+    if (team !== 'all' && teamOf(k) !== team) team = teamOf(k);   // 다른 팀 전술을 열면 필터를 따라간다
+    counts();
     if (push) { const u = new URL(location); u.searchParams.set('play', k); history.replaceState(null, '', u); }
-    $('title').textContent = (tab === 'offense' ? '공격 · ' : '수비 · ') + PLAYS[k].name;
+    $('title').textContent = (PLAYS[k].team ? PLAYS[k].team + ' · ' : '') + (tab === 'offense' ? '공격 · ' : '수비 · ') + PLAYS[k].name;
+    const r = PLAYS[k].ref, vids = PLAYS[k].video || [];
+    $('playRef').innerHTML = (r ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">원본: ${esc(r.label)} ↗</a>` : '') +
+      vids.map((v, i) => `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">참고 영상${vids.length > 1 ? ' ' + (i + 1) : ''} ↗</a>`).join('');
     $('focus').innerHTML = (PLAYS[k].focus || []).map((t) => `<li>${esc(t)}</li>`).join('');
     $('steps').innerHTML = steps().map((s) => `<li>${esc(s.note || '')}${s.alt ? `<small class="alt">막히면: ${esc(s.alt)}</small>` : ''}</li>`).join('');
     list();
@@ -67,13 +82,22 @@
   function counts() {
     $('tabOff').textContent = `공격 ${byType('offense').length}`;
     $('tabDef').textContent = `수비 ${byType('defense').length}`;
+    const n = (t) => keys.filter((k) => t === 'all' || teamOf(k) === t).length;
+    $('teamFilter').innerHTML = TEAM_BTNS.filter(([t]) => n(t)).map(([t, label]) => `<button type="button" data-t="${t}" class="${t === team ? 'on' : ''}">${label} ${n(t)}</button>`).join('');
   }
   CD.ensureDefs();
   counts();
   $('playlist').onclick = (e) => { const b = e.target.closest('button'); if (b) load(b.dataset.k); };
   $('steps').onclick = (e) => { const li = e.target.closest('li'); if (li) { stop(); go([...li.parentNode.children].indexOf(li)); } };
-  $('tabOff').onclick = () => { tab = 'offense'; load(byType('offense')[0]); };
-  $('tabDef').onclick = () => { tab = 'defense'; load(byType('defense')[0]); };
+  const openTab = (t) => { const first = byType(t)[0]; if (first) load(first); else { tab = t; list(); } };
+  $('tabOff').onclick = () => openTab('offense');
+  $('tabDef').onclick = () => openTab('defense');
+  $('teamFilter').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    team = b.dataset.t; counts();
+    const list_ = byType(tab).length ? byType(tab) : byType(tab === 'offense' ? 'defense' : 'offense');
+    if (!list_.includes(key) && list_.length) load(list_[0]); else list();
+  };
   $('next').onclick = () => { stop(); go(step + 1); };
   $('prev').onclick = () => { stop(); go(step - 1); };
   $('first').onclick = () => { stop(); cancelAnimationFrame(anim); shown = posAt(0); step = 0; render(); };
